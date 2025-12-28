@@ -28,24 +28,34 @@ const updateInfo = (path) => {
 		}
 
 		editor.setOption('mode', type);
-		typeSpan.textContent = typeDisplayed;
+	} else if (path === null) {
+		fileNameSpan.textContent = '';
+		document.title = 'Code Editor';
 	}
+	typeSpan.textContent = typeDisplayed;
 };
 
 const handleNewButton = () => {
-	editor.setText('');
+	editor.setValue('');
+	updateInfo(null);
 };
 
 const handleSaveButton = () => {
 	const editorContent = editor.getValue();
-	const fileEntry = ipcRenderer.sendSync('file-save', editorContent);
-	updateInfo(fileEntry.filePath);
+	const filePath = ipcRenderer.sendSync('file-save', editorContent);
+	if (!filePath) {
+		alert('Error saving the file');
+	} else {
+		updateInfo(filePath);
+	}
 };
 
 const handleOpenButton = () => {
 	const fileEntry = ipcRenderer.sendSync('file-open');
-	updateInfo(fileEntry.filePath);
-	editor.setText(fileEntry.content);
+	if (fileEntry) {
+		updateInfo(fileEntry.filePath);
+		editor.setValue(fileEntry.content);
+	}
 };
 
 newButton.addEventListener('click', handleNewButton);
@@ -57,3 +67,5 @@ editor = CodeMirror(editor, {
 	lineNumbers: true,
 	theme: 'lesser-dark',
 });
+
+updateInfo(null);
