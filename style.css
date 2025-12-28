@@ -7,11 +7,9 @@ body {
 }
 
 #wrapper {
-	display: flex;
+	display: grid;
 	height: 100vh;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
+	grid-template-rows: auto 1fr auto;
 }
 
 .buttons {
@@ -34,12 +32,6 @@ button {
 	background-color: #111;
 	color: #fff;
 	font-size: 0.8em;
-}
-
-#editor {
-	position: relative;
-	width: 100%;
-	flex: 1;
 }
 
 .CodeMirror {
