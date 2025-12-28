@@ -10,10 +10,28 @@
 			integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh"
 			crossorigin="anonymous"
 		/>
+		<script src="cm/lib/codemirror.js"></script>
+		<script src="cm/mode/css/css.js"></script>
+		<script src="cm/mode/xml/xml.js"></script>
+		<script src="cm/mode/javascript/javascript.js"></script>
+		<script src="cm/mode/htmlembedded/htmlembedded.js"></script>
 		<link rel="stylesheet" href="style.css" />
+		<link rel="stylesheet" href="cm/lib/codemirror.css" />
+		<link rel="stylesheet" href="cm/theme/lesser-dark.css" />
+
 		<title>Code Editor</title>
 	</head>
 	<body>
-		<div></div>
+		<div class="buttons">
+			<button id="btn-new">New</button>
+			<button id="btn-open">Open</button>
+			<button id="btn-save">Save</button>
+		</div>
+
+		<div id="editor"></div>
+
+		<div class="file-info">
+			<label>File name: </label><span id="filename-span"></span> <label>Type: </label><span id="type-span"></span>
+		</div>
 	</body>
 </html>

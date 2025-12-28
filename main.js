@@ -30,6 +30,11 @@ function createWindow() {
 	Menu.setApplicationMenu(menu);
 
 	// window.webContents.openDevTools();
+
+	window.once('ready-to-show', () => {
+		console.log('window is ready to be displayed');
+		window.show();
+	});
 }
 
 app.whenReady().then(() => {
