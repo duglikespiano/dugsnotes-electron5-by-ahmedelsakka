@@ -7,8 +7,8 @@ let window;
 function createWindow() {
 	const primaryDisplay = screen.getPrimaryDisplay();
 	const { width: screenWidth, height: screenHeight } = primaryDisplay.workArea;
-	const windowWidth = 500;
-	const windowHeight = 500;
+	const windowWidth = 800;
+	const windowHeight = 800;
 	window = new BrowserWindow({
 		width: windowWidth,
 		height: windowHeight,

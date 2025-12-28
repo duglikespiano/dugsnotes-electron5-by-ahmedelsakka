@@ -3,6 +3,46 @@
 /* but on mac OS, window must be frameless on the setting of window instance on main.js */
 
 body {
-	height: 100vh;
 	margin: 0;
+}
+
+#wrapper {
+	display: flex;
+	height: 100vh;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+.buttons {
+	width: 100%;
+	background-color: #111;
+	padding: 8px;
+}
+
+button {
+	padding: 8px;
+	background-color: #222;
+	color: #fff;
+	border: 2px solid #fff;
+	border-radius: 4px;
+}
+
+.file-info {
+	width: 100%;
+	padding: 8px;
+	background-color: #111;
+	color: #fff;
+	font-size: 0.8em;
+}
+
+#editor {
+	position: relative;
+	width: 100%;
+	flex: 1;
+}
+
+.CodeMirror {
+	height: 100%;
+	font-size: 16px;
 }
