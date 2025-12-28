@@ -15,7 +15,7 @@
 
 - Project タイトル : dugsnotes_electron5_by_ahmedelsakka
 - 関連 URL : https://www.udemy.com/course/master-electron-build-desktop-applications-using-javascript/
-- 期間 : 2025.12.28 - 進行中
+- 期間 : 2025.12.28 - 2025.12.29
 - 人員 : 1 人
 - 技術スタック : </br>
   <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=HTML5&logoColor=white">

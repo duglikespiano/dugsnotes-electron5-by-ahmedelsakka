@@ -15,7 +15,7 @@
 
 - Project title : dugsnotes_electron5_by_ahmedelsakka
 - Related URL : https://www.udemy.com/course/master-electron-build-desktop-applications-using-javascript/
-- Period : Dec 28 2025 - in progress
+- Period : Dec 28 2025 - Dec 29 2025
 - Member(s) : Dug Park
 - Tech stack : </br>
   <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=HTML5&logoColor=white">
