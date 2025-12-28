@@ -1,0 +1,8 @@
+/* -webkit-app-region: drag; */
+/* '-webkit-app-region' allows user to drag the window */
+/* but on mac OS, window must be frameless on the setting of window instance on main.js */
+
+body {
+	height: 100vh;
+	margin: 0;
+}

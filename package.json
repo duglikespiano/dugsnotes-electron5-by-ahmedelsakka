@@ -1,0 +1,15 @@
+{
+	"version": "1.0.0",
+	"description": "",
+	"main": "main.js",
+	"scripts": {
+		"start": "nodemon --watch . --ext js,html,css,json --exec NODE_ENV=development electron .",
+		"test": "echo \"Error: no test specified\" && exit 1"
+	},
+	"author": "",
+	"license": "ISC",
+	"devDependencies": {
+		"electron": "^39.2.7",
+		"nodemon": "^3.1.11"
+	}
+}
