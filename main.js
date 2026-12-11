@@ -1,81 +1,125 @@
-const { app, BrowserWindow, screen, Menu, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, screen, Menu, ipcMain, dialog } = require('electron');
 const path = require('node:path');
-const isDev = process.env.NODE_ENV === 'development';
-const fs = require('fs');
+const fs = require('node:fs/promises');
 
-let window;
+const isDev = process.env.NODE_ENV === 'development';
+const isMac = process.platform === 'darwin';
+const FILE_FILTERS = [{ name: 'Code Files', extensions: ['js', 'css', 'html'] }];
+
+// Unsaved-changes state, reported by each window's renderer.
+const dirtyWindowIds = new Set();
 
 function createWindow() {
-	const primaryDisplay = screen.getPrimaryDisplay();
-	const { width: screenWidth, height: screenHeight } = primaryDisplay.workArea;
+	const { x: areaX, y: areaY, width: areaWidth } = screen.getPrimaryDisplay().workArea;
 	const windowWidth = 800;
 	const windowHeight = 800;
-	window = new BrowserWindow({
+
+	const win = new BrowserWindow({
 		width: windowWidth,
 		height: windowHeight,
-		x: screenWidth - windowWidth,
-		y: 0,
+		x: areaX + areaWidth - windowWidth,
+		y: areaY,
 		show: false,
 		webPreferences: {
 			preload: path.join(__dirname, 'preload.js'),
-			nodeIntegration: true,
-			contextIsolation: false,
+			contextIsolation: true,
+			nodeIntegration: false,
+			sandbox: true,
 		},
 	});
 
-	window.loadFile('index.html');
+	win.loadFile(path.join(__dirname, 'index.html'));
 
-	const menuTemplate = [];
+	if (isDev) win.webContents.openDevTools();
 
-	const menu = Menu.buildFromTemplate(menuTemplate);
-	Menu.setApplicationMenu(menu);
+	win.once('ready-to-show', () => win.show());
 
-	window.webContents.openDevTools();
+	const windowId = win.id;
+	win.on('closed', () => dirtyWindowIds.delete(windowId));
 
-	window.once('ready-to-show', () => {
-		window.show();
+	win.on('close', (e) => {
+		if (!dirtyWindowIds.has(windowId)) return;
+		const choice = dialog.showMessageBoxSync(win, {
+			type: 'warning',
+			buttons: ['Discard changes', 'Cancel'],
+			defaultId: 1,
+			cancelId: 1,
+			message: 'You have unsaved changes.',
+			detail: 'Close the window and discard them?',
+		});
+		if (choice === 1) e.preventDefault();
 	});
+
+	return win;
 }
 
+function buildMenu() {
+	// On macOS the App and Edit menus provide Cmd+Q, Cmd+C/V/X/A and friends;
+	// without them those shortcuts stop working.
+	if (isMac) {
+		Menu.setApplicationMenu(
+			Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]),
+		);
+	} else {
+		Menu.setApplicationMenu(null);
+	}
+}
+
+ipcMain.handle('file-open', async (e) => {
+	const win = BrowserWindow.fromWebContents(e.sender);
+	const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+		properties: ['openFile'],
+		filters: FILE_FILTERS,
+	});
+	if (canceled || filePaths.length === 0) return { canceled: true };
+
+	const filePath = filePaths[0];
+	try {
+		const content = await fs.readFile(filePath, 'utf-8');
+		return { filePath, fileName: path.basename(filePath), content };
+	} catch (err) {
+		return { error: err.message };
+	}
+});
+
+ipcMain.handle('file-save', async (e, { content, filePath, saveAs }) => {
+	if (typeof content !== 'string') return { error: 'Invalid content' };
+
+	let targetPath = filePath;
+	if (saveAs || !targetPath) {
+		const win = BrowserWindow.fromWebContents(e.sender);
+		const result = await dialog.showSaveDialog(win, {
+			filters: FILE_FILTERS,
+			defaultPath: filePath || undefined,
+		});
+		if (result.canceled || !result.filePath) return { canceled: true };
+		targetPath = result.filePath;
+	}
+
+	try {
+		await fs.writeFile(targetPath, content, 'utf-8');
+		return { filePath: targetPath, fileName: path.basename(targetPath) };
+	} catch (err) {
+		return { error: err.message };
+	}
+});
+
+ipcMain.on('set-dirty', (e, isDirty) => {
+	const win = BrowserWindow.fromWebContents(e.sender);
+	if (!win) return;
+	if (isDirty) dirtyWindowIds.add(win.id);
+	else dirtyWindowIds.delete(win.id);
+});
+
+app.on('window-all-closed', () => {
+	if (!isMac) app.quit();
+});
+
 app.whenReady().then(() => {
+	buildMenu();
 	createWindow();
 
 	app.on('activate', () => {
 		if (BrowserWindow.getAllWindows().length === 0) createWindow();
 	});
-
-	app.on('window-all-closed', () => {
-		if (process.platform !== 'darwin') app.quit();
-	});
-});
-
-ipcMain.on('file-open', (e) => {
-	const paths = dialog.showOpenDialogSync({
-		properties: ['openFile'],
-		filters: [{ name: 'Code Files', extensions: ['js', 'css', 'html'] }],
-	});
-	if (paths && paths.length > 0) {
-		const path = paths[0];
-		const fileContent = fs.readFileSync(path, 'utf-8');
-		e.returnValue = {
-			content: fileContent,
-			filePath: path,
-		};
-	} else {
-		e.returnValue = null;
-	}
-});
-
-ipcMain.on('file-save', (e, content) => {
-	const path = dialog.showSaveDialogSync({
-		filters: [{ name: 'Code Files', extensions: ['js', 'css', 'html'] }],
-	});
-	if (path) {
-		try {
-			fs.writeFileSync(path, content, 'utf-8');
-			e.returnValue = path;
-		} catch (err) {
-			e.returnValue = null;
-		}
-	}
 });

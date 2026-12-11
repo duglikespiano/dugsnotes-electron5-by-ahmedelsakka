@@ -1,71 +1,106 @@
-const { ipcRenderer } = require('electron');
-
 const newButton = document.querySelector('#btn-new');
-const saveButton = document.querySelector('#btn-save');
 const openButton = document.querySelector('#btn-open');
+const saveButton = document.querySelector('#btn-save');
+const saveAsButton = document.querySelector('#btn-save-as');
 const fileNameSpan = document.querySelector('#filename-span');
 const typeSpan = document.querySelector('#type-span');
-let editor = document.querySelector('#editor');
 
-const updateInfo = (path) => {
-	let typeDisplayed = 'Javascript';
-	let type = 'javascript';
-
-	if (path) {
-		const filename = path.match(/[^/]+$/)[0];
-		fileNameSpan.textContent = filename;
-		document.title = filename;
-
-		if (path.match(/.html$/)) {
-			typeDisplayed = 'HTML';
-			type = 'htmlmixed';
-		} else if (path.match(/.css$/)) {
-			typeDisplayed = 'CSS';
-			type = 'css';
-		} else if (path.match(/.js$/)) {
-			typeDisplayed = 'Javascript';
-			type = 'javascript';
-		}
-
-		editor.setOption('mode', type);
-	} else if (path === null) {
-		fileNameSpan.textContent = '';
-		document.title = 'Code Editor';
-	}
-	typeSpan.textContent = typeDisplayed;
+const DEFAULT_TITLE = 'Code Editor';
+const DEFAULT_TYPE = { label: 'Javascript', mode: 'javascript' };
+const TYPES_BY_EXTENSION = {
+	html: { label: 'HTML', mode: 'htmlmixed' },
+	htm: { label: 'HTML', mode: 'htmlmixed' },
+	css: { label: 'CSS', mode: 'css' },
+	js: DEFAULT_TYPE,
 };
 
-const handleNewButton = () => {
-	editor.setValue('');
-	updateInfo(null);
-};
-
-const handleSaveButton = () => {
-	const editorContent = editor.getValue();
-	const filePath = ipcRenderer.sendSync('file-save', editorContent);
-	if (!filePath) {
-		alert('Error saving the file');
-	} else {
-		updateInfo(filePath);
-	}
-};
-
-const handleOpenButton = () => {
-	const fileEntry = ipcRenderer.sendSync('file-open');
-	if (fileEntry) {
-		updateInfo(fileEntry.filePath);
-		editor.setValue(fileEntry.content);
-	}
-};
-
-newButton.addEventListener('click', handleNewButton);
-saveButton.addEventListener('click', handleSaveButton);
-openButton.addEventListener('click', handleOpenButton);
-
-editor = CodeMirror(editor, {
-	mode: { name: 'javascript', json: true },
+const editor = CodeMirror(document.querySelector('#editor'), {
+	mode: DEFAULT_TYPE.mode,
 	lineNumbers: true,
 	theme: 'lesser-dark',
 });
 
-updateInfo(null);
+let currentFilePath = null;
+let currentFileName = null;
+let lastReportedDirty = null;
+
+const getType = (fileName) => {
+	const match = fileName && fileName.match(/\.([^.]+)$/);
+	return (match && TYPES_BY_EXTENSION[match[1].toLowerCase()]) || DEFAULT_TYPE;
+};
+
+const isDirty = () => !editor.isClean();
+
+const reportDirty = () => {
+	const dirty = isDirty();
+	if (dirty !== lastReportedDirty) {
+		lastReportedDirty = dirty;
+		window.api.setDirty(dirty);
+	}
+	refreshTitle();
+};
+
+const refreshTitle = () => {
+	const name = currentFileName || DEFAULT_TITLE;
+	document.title = isDirty() ? `• ${name}` : name;
+};
+
+const setFile = (filePath, fileName) => {
+	currentFilePath = filePath;
+	currentFileName = fileName;
+	const type = getType(fileName);
+	fileNameSpan.textContent = fileName || '';
+	typeSpan.textContent = type.label;
+	editor.setOption('mode', type.mode);
+};
+
+const markClean = () => {
+	editor.markClean();
+	reportDirty();
+};
+
+const loadDocument = (content, filePath, fileName) => {
+	editor.setValue(content);
+	editor.clearHistory(); // so Undo can't bring back the previous file
+	setFile(filePath, fileName);
+	markClean();
+};
+
+const confirmDiscard = () => !isDirty() || confirm('You have unsaved changes. Discard them?');
+
+const handleNewButton = () => {
+	if (!confirmDiscard()) return;
+	loadDocument('', null, null);
+};
+
+const handleOpenButton = async () => {
+	if (!confirmDiscard()) return;
+	const result = await window.api.openFile();
+	if (result.canceled) return;
+	if (result.error) {
+		alert(`Error opening the file: ${result.error}`);
+		return;
+	}
+	loadDocument(result.content, result.filePath, result.fileName);
+};
+
+const save = async (saveAs) => {
+	const result = await window.api.saveFile(editor.getValue(), currentFilePath, saveAs);
+	if (result.canceled) return;
+	if (result.error) {
+		alert(`Error saving the file: ${result.error}`);
+		return;
+	}
+	setFile(result.filePath, result.fileName);
+	markClean();
+};
+
+newButton.addEventListener('click', handleNewButton);
+openButton.addEventListener('click', handleOpenButton);
+saveButton.addEventListener('click', () => save(false));
+saveAsButton.addEventListener('click', () => save(true));
+
+editor.on('change', reportDirty);
+
+setFile(null, null);
+reportDirty();
